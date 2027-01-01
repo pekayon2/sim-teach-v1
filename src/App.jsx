@@ -1,6 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from './lib/supabaseClient';
+import {
   Shield, Users, BookOpen, CalendarCheck, LogOut, Menu, X,
   Eye, EyeOff, Lock, KeyRound, CheckCircle2, School,
   GraduationCap, ClipboardList, BarChart3, MessageCircle,
@@ -82,20 +82,129 @@ export default function App() {
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [users, setUsers] = useState(INITIAL_USERS);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState('');
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [searchQuery, setSearchQuery] = useState('');
-  const [modalMessage, setModalMessage] = useState(null);
-} = supabase.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT' && mounted) {
-    setCurrentUser(null);
-  }
-});
+  const loadUsers = async () => {
+    if (!currentUser?.school_id) return;
+    
+    setUsersLoading(true);
+    setUsersError('');
+    
+    try {
+      const { data, error } = await supabase
+        .from('school_memberships')
+        .select(`
+        user_id,
+        school_id,
+        role,
+        profiles (
+          id,
+          full_name,
+          email,
+          is_active
+        )
+      `)
+      .eq('school_id', currentUser.school_id);
 
-return () => {
-  mounted = false;
-  subscription.unsubscribe();
+    if (error) throw error;
+
+    const formattedUsers = (data || []).map((item) => ({
+      id: item.user_id,
+      name: item.profiles?.full_name || item.profiles?.email || 'Tanpa nama',
+      email: item.profiles?.email || '',
+      role: item.role,
+      status: item.profiles?.is_active ? 'Aktif' : 'Tidak Aktif',
+    }));
+
+    setUsers(formattedUsers);
+  } catch (error) {
+    setUsersError(error.message || 'Gagal mengambil data pengguna.');
+  } finally {
+    setUsersLoading(false);
+  }
 };
+  
+useEffect(() => {
+  let mounted = true;
+
+  const restoreSession = async () => {
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession();
+
+    if (error || !session) return;
+
+    const userId = session.user.id;
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    const { data: membership, error: membershipError } = await supabase
+      .from('school_memberships')
+      .select('school_id, role')
+      .eq('user_id', userId)
+      .single();
+
+    if (
+      profileError ||
+      membershipError ||
+      profile?.is_active === false ||
+      !ROLES.some((r) => r.id === membership?.role)
+    ) {
+      await supabase.auth.signOut();
+      return;
+    }
+
+    const { data: school, error: schoolError } = await supabase
+      .from('schools')
+      .select('id, name')
+      .eq('id', membership.school_id)
+      .single();
+
+    if (schoolError || !school) {
+      await supabase.auth.signOut();
+      return;
+    }
+
+    if (mounted) {
+      setCurrentUser({
+        id: userId,
+        name: profile.full_name || profile.email,
+        email: session.user.email,
+        school: school.name,
+        school_id: school.id,
+        role: membership.role,
+      });
+    }
+  };
+
+  restoreSession();
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT' && mounted) {
+      setCurrentUser(null);
+    }
+  });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
 }, []);
+  
+  useEffect(() => {
+    if (currentUser && activeMenu === 'users') {
+    loadUsers();
+    }
+  }, [currentUser, activeMenu]);
   
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -183,15 +292,6 @@ return () => {
       setLoading(false);
     }
 };
-      
-    const matched = users.find((u) => u.username === username || u.role === selectedRoleLogin) || users[0];
-    setCurrentUser(matched);
-    setActiveMenu('dashboard');
-    setAuditLogs((prev) => [
-      { id: Date.now(), user: matched.name, role: ROLES.find((r) => r.id === matched.role)?.label, school: matched.school, action: 'Login berhasil', time: 'Baru saja', status: 'Berhasil' },
-      ...prev,
-    ]);
-  };
 
   if (!currentUser) {
     return (
@@ -229,19 +329,6 @@ return () => {
       )}
             <form onSubmit={handleLogin} className="space-y-4">
               
-                <select
-                  value={selectedRoleLogin}
-                  onChange={(e) => {
-                    setSelectedRoleLogin(e.target.value);
-                    const found = users.find((u) => u.role === e.target.value);
-                    if (found) setUsername(found.username);
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-slate-50"
-                >
-                  {ROLES.map((r) => (
-                    <option key={r.id} value={r.id}>{r.label}</option>
-                  ))}
-                </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -282,7 +369,10 @@ return () => {
   }
 
   const roleInfo = ROLES.find((r) => r.id === currentUser.role);
-  const canManageUsers = ['operator', 'kepsek'].includes(currentUser.role);
+  const canManageUsers = [
+  'operator_sekolah',
+  'kepala_sekolah',
+].includes(currentUser.role);
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3, show: true },
     { id: 'users', label: 'Manajemen Pengguna', icon: Users, show: canManageUsers },
@@ -397,20 +487,50 @@ return () => {
                 <thead>
                   <tr className="bg-slate-50 border-b text-slate-600">
                     <th className="p-3">Nama</th>
-                    <th className="p-3">Username</th>
+                    <th className="p-3">Email</th>
                     <th className="p-3">Role</th>
                     <th className="p-3">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {users.filter((u) => u.name.toLowerCase().includes(searchQuery.toLowerCase())).map((u) => (
-                    <tr key={u.id}>
-                      <td className="p-3 font-bold">{u.name}</td>
-                      <td className="p-3 font-mono">{u.username}</td>
-                      <td className="p-3">{ROLES.find((r) => r.id === u.role)?.label}</td>
-                      <td className="p-3 text-emerald-700 font-semibold"><CheckCircle2 className="w-3.5 h-3.5 inline mr-1" />{u.status}</td>
-                    </tr>
-                  ))}
+                  {usersLoading ? (
+              <tr>
+                <td colSpan="4" className="p-6 text-center text-slate-500">
+                  Memuat data pengguna dari Supabase...
+                </td>
+              </tr>
+            ) : usersError ? (
+              <tr>
+                <td colSpan="4" className="p-6 text-center text-red-600">
+                  Gagal memuat data: {usersError}
+                </td>
+              </tr>
+            ) : users.filter((u) =>
+              u.name.toLowerCase().includes(searchQuery.toLowerCase())
+                            ).length === 0 ? (
+              <tr>
+                <td colSpan="4" className="p-6 text-center text-slate-500">
+                  Belum ada data pengguna.
+                </td>
+              </tr>
+            ) : (
+              users
+              .filter((u) =>
+                u.name.toLowerCase().includes(searchQuery.toLowerCase())
+                     )
+              .map((u) => (
+                <tr key={u.id}>
+                  <td className="p-3 font-bold">{u.name}</td>
+                  <td className="p-3 font-mono">{u.email}</td>
+                  <td className="p-3">
+                    {ROLES.find((r) => r.id === u.role)?.label || u.role}
+                  </td>
+                  <td className="p-3 font-semibold">
+                    {u.status}
+                  </td>
+                </tr>
+              ))
+            )}
                 </tbody>
               </table>
             </div>
