@@ -74,19 +74,116 @@ function SchoolIllustration() {
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
-  const [selectedRoleLogin, setSelectedRoleLogin] = useState('operator');
-  const [username, setUsername] = useState('operator.pekayon2');
-  const [password, setPassword] = useState('Operator2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const [activeMenu, setActiveMenu] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [users, setUsers] = useState(INITIAL_USERS);
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [searchQuery, setSearchQuery] = useState('');
   const [modalMessage, setModalMessage] = useState(null);
+} = supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT' && mounted) {
+    setCurrentUser(null);
+  }
+});
 
-  const handleLogin = (e) => {
+return () => {
+  mounted = false;
+  subscription.unsubscribe();
+};
+}, []);
+  
+  const handleLogin = async (e) => {
     e.preventDefault();
+    
+    setLoading(true);
+    setLoginError('');
+    
+    try {
+      // 1. Verifikasi email dan password melalui Supabase Auth
+      const { data: authData, error: authError } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: password,
+        });
+      
+      if (authError) throw authError;
+
+      const userId = authData.user.id;
+
+      // 2. Ambil profil pengguna
+      const { data: profile, error: profileError } =
+        await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (profileError) throw profileError;
+
+      if (profile.is_active === false) {
+        throw new Error('Akun Anda tidak aktif. Hubungi Operator Sekolah.');
+      }
+
+      // 3. Periksa keanggotaan dan role pengguna
+      const { data: membership, error: membershipError } =
+        await supabase
+        .from('school_memberships')
+        .select('school_id, role')
+        .eq('user_id', userId)
+        .single();
+
+      if (membershipError) {
+        throw new Error('Hak akses sekolah tidak ditemukan.');
+      }
+
+      // 4. Pastikan role terdaftar
+      const roleInfo = ROLES.find(
+        (role) => role.id === membership.role
+      );
+
+      if (!roleInfo) {
+        throw new Error('Role akun tidak dikenali oleh sistem.');
+      }
+
+      // 5. Ambil identitas sekolah
+      const { data: school, error: schoolError } =
+        await supabase
+        .from('schools')
+        .select('id, name')
+        .eq('id', membership.school_id)
+        .single();
+
+      if (schoolError) throw schoolError;
+
+      // 6. Masukkan identitas pengguna ke aplikasi
+      setCurrentUser({
+        id: userId,
+        name: profile.full_name || profile.email,
+        email: authData.user.email,
+        school: school.name,
+        school_id: school.id,
+        role: membership.role,
+      });
+
+      setActiveMenu('dashboard');
+
+    } catch (error) {
+      setLoginError(
+        error.message || 'Login gagal. Silakan periksa akun Anda.'
+      );
+
+      await supabase.auth.signOut();
+
+    } finally {
+      setLoading(false);
+    }
+};
+      
     const matched = users.find((u) => u.username === username || u.role === selectedRoleLogin) || users[0];
     setCurrentUser(matched);
     setActiveMenu('dashboard');
@@ -121,11 +218,17 @@ export default function App() {
               <Shield className="w-3.5 h-3.5 text-amber-600" /> Portal Autentikasi Aman (RBAC)
             </span>
             <h2 className="text-2xl font-bold text-slate-900 mt-3">Masuk ke SIM-Teach</h2>
-            <p className="text-sm text-slate-500 mt-1 mb-5">Pilih simulasi peran untuk menguji dashboard.</p>
-
+            <p className="text-sm text-slate-500 mt-1 mb-5">
+              Masuk menggunakan akun resmi SIM-Teach yang telah terdaftar.
+            </p>
+          
+      {loginError && (
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+          {loginError}
+        </div>
+      )}
             <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Simulasi Peran</label>
+              
                 <select
                   value={selectedRoleLogin}
                   onChange={(e) => {
@@ -141,8 +244,18 @@ export default function App() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
-                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" required />
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Email Pengguna
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Masukkan email terdaftar"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  autoComplete="username"
+                  required
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
@@ -153,8 +266,13 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              <button type="submit" className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-700 to-amber-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg">
-                <Lock className="w-4 h-4" /> Masuk Sekarang
+              <button
+                 type="submit"
+                 disabled={loading}
+                 className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-700 to-amber-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg disabled:opacity-60"
+              >
+                <Lock className="w-4 h-4" />
+                {loading ? 'Memverifikasi akun...' : 'Masuk Sekarang'}
               </button>
             </form>
           </div>
@@ -206,7 +324,23 @@ export default function App() {
           })}
         </nav>
         <div className="p-4 border-t border-emerald-900">
-          <button onClick={() => setCurrentUser(null)} className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-900 hover:bg-red-600 text-xs font-semibold">
+          <button
+            onClick={async () => {
+              const { error } = await supabase.auth.signOut();
+              
+              if (error) {
+                setLoginError('Gagal keluar dari sistem: ' + error.message);
+                return;
+              }
+              
+              setCurrentUser(null);
+              setEmail('');
+              setPassword('');
+              setLoginError('');
+              setActiveMenu('dashboard');
+            }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-900 hover:bg-red-600 text-xs font-semibold"
+          >
             <LogOut className="w-4 h-4" /> Keluar
           </button>
         </div>
