@@ -1,11 +1,11 @@
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import SupabaseConnectionTest from './SupabaseConnectionTest';
+import SupabaseAuthTest from './SupabaseAuthTest';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <SupabaseConnectionTest />
+    <SupabaseAuthTest />
   </React.StrictMode>
 );
