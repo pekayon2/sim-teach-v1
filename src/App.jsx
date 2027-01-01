@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import {
+import React, { useState, useEffect } from 'react';
+import { supabase } from './lib/supabaseClient';
   Shield, Users, BookOpen, CalendarCheck, LogOut, Menu, X,
   Eye, EyeOff, Lock, KeyRound, CheckCircle2, School,
   GraduationCap, ClipboardList, BarChart3, MessageCircle,
@@ -9,10 +9,30 @@ import {
 
 // --- KONSTANTA 4 ROLE & DATA AWAL ---
 const ROLES = [
-  { id: 'operator', label: 'Operator Sekolah', desc: 'Akses penuh seluruh sistem & pengelola operasional', badge: 'bg-sky-100 text-sky-800 border border-sky-200' },
-  { id: 'kepsek', label: 'Kepala Sekolah', desc: 'Admin tertinggi di sekolah', badge: 'bg-amber-100 text-amber-800 border border-amber-200' },
-  { id: 'guru_kelas', label: 'Guru Kelas', desc: 'Wali kelas & pembelajaran', badge: 'bg-emerald-100 text-emerald-800 border border-emerald-200' },
-  { id: 'guru_mapel', label: 'Guru Mata Pelajaran', desc: 'Pengampu mata pelajaran', badge: 'bg-teal-100 text-teal-800 border border-teal-200' },
+  {
+    id: 'operator_sekolah',
+    label: 'Operator Sekolah',
+    desc: 'Akses pengelolaan operasional sekolah',
+    badge: 'bg-sky-100 text-sky-800 border border-sky-200'
+  },
+  {
+    id: 'kepala_sekolah',
+    label: 'Kepala Sekolah',
+    desc: 'Pengawasan dan pengelolaan sekolah',
+    badge: 'bg-amber-100 text-amber-800 border border-amber-200'
+  },
+  {
+    id: 'guru_kelas',
+    label: 'Guru Kelas',
+    desc: 'Wali kelas dan pembelajaran',
+    badge: 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+  },
+  {
+    id: 'guru_mapel',
+    label: 'Guru Mata Pelajaran',
+    desc: 'Pengampu mata pelajaran',
+    badge: 'bg-teal-100 text-teal-800 border border-teal-200'
+  }
 ];
 
 const INITIAL_USERS = [
