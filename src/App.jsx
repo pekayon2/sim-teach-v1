@@ -626,6 +626,23 @@ useEffect(() => {
                   </option>
                 </select>
               </div>
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Kata Sandi Awal
+                </label>
+                <input
+                  type="password"
+                  value={newUserPassword}
+                  onChange={(e) => setNewUserPassword(e.target.value)}
+                  placeholder="Minimal 12 karakter"
+                  minLength={12}
+                  autoComplete="new-password"
+                  className="w-full p-3 border border-slate-200 rounded-xl"
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  Berikan kata sandi awal ini secara pribadi kepada pemilik akun.
+                </p>
+              </div>
 
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                 <p className="text-xs text-amber-800">
