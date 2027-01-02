@@ -87,6 +87,9 @@ export default function App() {
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserRole, setNewUserRole] = useState('guru_kelas');
   const [modalMessage, setModalMessage] = useState(null);
   const loadUsers = async () => {
     if (!currentUser?.school_id) return;
@@ -557,7 +560,99 @@ useEffect(() => {
           )}
         </main>
       </div>
+            {showAddUserModal && (
+        <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
 
+            <div className="flex justify-between items-center mb-5">
+              <h2 className="text-lg font-bold text-slate-900">
+                Tambah Pengguna
+              </h2>
+
+              <button
+                onClick={() => setShowAddUserModal(false)}
+                className="text-slate-500 hover:text-red-600 text-xl"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="space-y-4">
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Nama Lengkap
+                </label>
+                <input
+                  type="text"
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  placeholder="Masukkan nama lengkap"
+                  className="w-full p-3 border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  value={newUserEmail}
+                  onChange={(e) => setNewUserEmail(e.target.value)}
+                  placeholder="Masukkan email pengguna"
+                  className="w-full p-3 border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Role / Hak Akses
+                </label>
+                <select
+                  value={newUserRole}
+                  onChange={(e) => setNewUserRole(e.target.value)}
+                  className="w-full p-3 border border-slate-200 rounded-xl"
+                >
+                  <option value="kepala_sekolah">
+                    Kepala Sekolah
+                  </option>
+                  <option value="guru_kelas">
+                    Guru Kelas
+                  </option>
+                  <option value="guru_mapel">
+                    Guru Mata Pelajaran
+                  </option>
+                </select>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <p className="text-xs text-amber-800">
+                  Akun pengguna akan dibuat melalui proses pendaftaran
+                  yang aman dan terhubung dengan Supabase.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled
+                className="w-full py-3 rounded-xl bg-slate-300 text-slate-600 font-semibold cursor-not-allowed"
+              >
+                Simpan Pengguna
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAddUserModal(false)}
+                className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
+              >
+                Batal
+              </button>
+
+            </div>
+          </div>
+        </div>
+      )}
       {modalMessage && (
         <div className="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
