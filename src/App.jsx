@@ -86,6 +86,7 @@ export default function App() {
   const [usersError, setUsersError] = useState('');
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showAddUserModal, setShowAddUserModal] = useState(false);
   const [modalMessage, setModalMessage] = useState(null);
   const loadUsers = async () => {
     if (!currentUser?.school_id) return;
@@ -476,8 +477,25 @@ useEffect(() => {
 
           {activeMenu === 'users' && canManageUsers && (
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto text-xs">
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
                 <div className="relative w-64">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
+                  <input
+                    type="text"
+                    placeholder="Cari pengguna..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200"
+                    />
+                </div>
+                <button
+                  onClick={() => setShowAddUserModal(true)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition"
+                >
+                  <Plus className="w-4 h-4" />
+                  Tambah Pengguna
+                </button>
+              </div>
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
                   <input type="text" placeholder="Cari pengguna..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200" />
                 </div>
