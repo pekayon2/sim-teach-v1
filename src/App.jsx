@@ -726,10 +726,15 @@ useEffect(() => {
 
               <button
                 type="button"
-                disabled
-                className="w-full py-3 rounded-xl bg-slate-300 text-slate-600 font-semibold cursor-not-allowed"
+                onClick={handleCreateUser}
+                disabled={savingUser}
+                className={`w-full py-3 rounded-xl text-white font-semibold transition ${
+                  savingUser
+                  ? 'bg-slate-400 cursor-not-allowed'
+                  : 'bg-emerald-700 hover:bg-emerald-800'
+                }`}
               >
-                Simpan Pengguna
+                {savingUser ? 'Menyimpan Pengguna...' : 'Simpan Pengguna'}
               </button>
 
               <button
