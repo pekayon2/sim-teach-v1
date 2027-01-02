@@ -90,6 +90,7 @@ export default function App() {
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserRole, setNewUserRole] = useState('guru_kelas');
+  const [newUserPassword, setNewUserPassword] = useState('');
   const [modalMessage, setModalMessage] = useState(null);
   const loadUsers = async () => {
     if (!currentUser?.school_id) return;
