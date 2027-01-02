@@ -486,8 +486,9 @@ useEffect(() => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200"
-                    />
+                  />
                 </div>
+                
                 <button
                   onClick={() => setShowAddUserModal(true)}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition"
@@ -495,10 +496,6 @@ useEffect(() => {
                   <Plus className="w-4 h-4" />
                   Tambah Pengguna
                 </button>
-              </div>
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2" />
-                  <input type="text" placeholder="Cari pengguna..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200" />
-                </div>
               </div>
               <table className="w-full text-left border-collapse">
                 <thead>
