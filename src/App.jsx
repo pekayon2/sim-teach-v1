@@ -87,6 +87,7 @@ export default function App() {
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [savingUser, setSavingUser] = useState(false);
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserRole, setNewUserRole] = useState('guru_kelas');
@@ -129,6 +130,78 @@ export default function App() {
     setUsersError(error.message || 'Gagal mengambil data pengguna.');
   } finally {
     setUsersLoading(false);
+  }
+};
+  const handleCreateUser = async () => {
+  if (!newUserName.trim() || !newUserEmail.trim() || !newUserPassword) {
+    setModalMessage({
+      title: 'Data Belum Lengkap',
+      body: 'Nama, email, dan kata sandi wajib diisi.',
+    });
+    return;
+  }
+
+  if (newUserPassword.length < 12) {
+    setModalMessage({
+      title: 'Kata Sandi Tidak Valid',
+      body: 'Kata sandi harus terdiri dari minimal 12 karakter.',
+    });
+    return;
+  }
+
+  setSavingUser(true);
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      'create-school-user',
+      {
+        body: {
+          full_name: newUserName.trim(),
+          email: newUserEmail.trim().toLowerCase(),
+          password: newUserPassword,
+          role: newUserRole,
+        },
+      }
+    );
+
+    if (error) {
+      let message = error.message;
+
+      try {
+        if (error.context?.json) {
+          const details = await error.context.json();
+          message = details.error || message;
+        }
+      } catch {
+        // Gunakan pesan error awal jika respons tidak dapat dibaca.
+      }
+
+      throw new Error(message);
+    }
+
+    if (!data?.success) {
+      throw new Error(data?.error || 'Gagal membuat akun pengguna.');
+    }
+
+    await loadUsers();
+
+    setShowAddUserModal(false);
+    setNewUserName('');
+    setNewUserEmail('');
+    setNewUserPassword('');
+    setNewUserRole('guru_kelas');
+
+    setModalMessage({
+      title: 'Berhasil',
+      body: 'Akun pengguna baru berhasil dibuat dan ditambahkan ke sekolah.',
+    });
+  } catch (error) {
+    setModalMessage({
+      title: 'Gagal Menyimpan Pengguna',
+      body: error.message || 'Terjadi kesalahan. Silakan coba kembali.',
+    });
+  } finally {
+    setSavingUser(false);
   }
 };
   
