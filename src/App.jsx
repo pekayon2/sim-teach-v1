@@ -86,6 +86,7 @@ export default function App() {
   const [usersError, setUsersError] = useState('');
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [searchQuery, setSearchQuery] = useState('');
+  const [modalMessage, setModalMessage] = useState(null);
   const loadUsers = async () => {
     if (!currentUser?.school_id) return;
     
